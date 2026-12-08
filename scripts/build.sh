@@ -30,7 +30,7 @@ cd "$W/ffmpeg"
   --pkg-config-flags=--static \
   --disable-everything --disable-autodetect --disable-doc --disable-debug \
   --disable-network --disable-ffplay --disable-ffprobe --disable-avdevice \
-  --disable-swscale --disable-postproc --enable-ffmpeg --enable-small \
+  --enable-ffmpeg --enable-small \
   --disable-shared --enable-static \
   --enable-libmp3lame --enable-libopus --enable-libvorbis \
   --enable-protocol=file,pipe \
