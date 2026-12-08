@@ -1,0 +1,16 @@
+ffmpeg-slim: a minimal Windows build of FFmpeg.
+
+FFmpeg (https://ffmpeg.org) is licensed under the GNU LGPL version 2.1 or later
+(see COPYING.LGPLv2.1). This build is configured WITHOUT --enable-gpl,
+--enable-version3 and --enable-nonfree, so it is LGPL-2.1+. It is unmodified.
+Source: see SOURCE.md.
+
+Statically linked libraries:
+  LAME (libmp3lame) - LGPL 2.0+       https://lame.sourceforge.io
+  Opus (libopus)    - BSD 3-clause    https://opus-codec.org
+  libogg, libvorbis - BSD 3-clause    https://xiph.org
+
+Patents: MP3, AAC and other codecs may be subject to patent licensing in some
+jurisdictions. This repository gives no legal advice.
+
+"FFmpeg" is a trademark of Fabrice Bellard. This project is not affiliated with it.

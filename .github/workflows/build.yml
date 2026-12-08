@@ -1,0 +1,78 @@
+name: build-ffmpeg-slim
+
+on:
+  workflow_dispatch:
+    inputs:
+      ffmpeg_ref:
+        description: "FFmpeg git tag to build"
+        default: "n8.0"
+      release:
+        description: "Publish a GitHub release"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_REF: ${{ github.event.inputs.ffmpeg_ref || 'n8.0' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nasm pkg-config make autoconf automake libtool cmake zip p7zip-full
+      - name: Build
+        run: bash scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-slim-win64
+          path: dist/*
+      - name: Print size
+        run: ls -l dist; sha256sum dist/*
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-slim-win64
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test with yt-dlp postprocessors
+        shell: bash
+        run: |
+          choco install ffmpeg -y --no-progress
+          pip install yt-dlp
+          mkdir slim && cd slim && unzip -q ../dist/ffmpeg-slim-win64.zip && cd ..
+          ./slim/ffmpeg.exe -hide_banner -version
+          python scripts/test_ytdlp.py "$PWD/slim/ffmpeg.exe"
+
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-slim-win64
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="build-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"; fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "ffmpeg-slim $TAG (FFmpeg $FFMPEG_REF)" \
+            --notes "Minimal LGPL Windows x64 ffmpeg. See SOURCE.md and NOTICE.txt inside the zip."
